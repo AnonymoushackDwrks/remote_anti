@@ -1,0 +1,56 @@
+{
+  "antigravity-notifier-global-probe": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "\"C:\\Users\\Dwaragesh k\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe\" d:\\remote_anti\\probe.py hook --event SessionStart --max-text-len 300 --log-file d:\\remote_anti\\logs\\global_hooks.jsonl",
+        "timeout": 10
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "\"C:\\Users\\Dwaragesh k\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe\" d:\\remote_anti\\probe.py hook --event PreInvocation --max-text-len 300 --log-file d:\\remote_anti\\logs\\global_hooks.jsonl",
+        "timeout": 10
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "\"C:\\Users\\Dwaragesh k\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe\" d:\\remote_anti\\probe.py hook --event PostInvocation --max-text-len 300 --log-file d:\\remote_anti\\logs\\global_hooks.jsonl",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:\\Users\\Dwaragesh k\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe\" d:\\remote_anti\\probe.py hook --event PreToolUse --max-text-len 300 --pretool-stdout blank --log-file d:\\remote_anti\\logs\\global_hooks.jsonl",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:\\Users\\Dwaragesh k\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe\" d:\\remote_anti\\probe.py hook --event PostToolUse --max-text-len 300 --log-file d:\\remote_anti\\logs\\global_hooks.jsonl",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "\"C:\\Users\\Dwaragesh k\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe\" d:\\remote_anti\\probe.py hook --event Stop --max-text-len 300 --log-file d:\\remote_anti\\logs\\global_hooks.jsonl",
+        "timeout": 10
+      }
+    ]
+  }
+}
