@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Antigravity Companion</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="status_connected">Connected</string>
+    <string name="status_temporarily_unreachable">Temporarily Unreachable</string>
+    <string name="status_monitoring_offline">Monitoring Service Offline</string>
+    <string name="status_unknown">Connection Unknown</string>
+
+    <string name="last_seen_prefix">Last seen: %1$s</string>
+    <string name="last_seen_never">Last seen: Never</string>
+    <string name="service_status_label">Monitoring Service: %1$s</string>
+    <string name="active_conversations_label">Active Conversations</string>
+    <string name="attention_required_label">Requiring Attention</string>
+    <string name="latest_events_label">Latest Notifications</string>
+    <string name="empty_notifications">No notifications yet. Events from your laptop will appear here.</string>
+    <string name="refresh_now">Refresh</string>
+
+    <string name="settings_server_section">Laptop Connection &amp; Pairing</string>
+    <string name="settings_paste_pairing">Paste Pairing JSON</string>
+    <string name="settings_save_connect">Save &amp; Connect</string>
+    <string name="settings_test_connection">Test Connection</string>
+    <string name="settings_sync_prefs">Sync Preferences to Laptop</string>
+    <string name="settings_filters_section">Filtering &amp; Quiet Hours</string>
+    <string name="settings_recoverable_errors">Notify on recoverable tool errors</string>
+    <string name="settings_notify_subagents">Notify on subagent conversations</string>
+    <string name="settings_quiet_hours_enable">Enable Quiet Hours (local time)</string>
+    <string name="settings_categories_section">Notification Categories (A–G)</string>
+    <string name="settings_pick_sound">Pick Sound</string>
+    <string name="settings_os_channel">OS Channel Settings</string>
+
+    <string name="history_title">Notification History</string>
+    <string name="history_empty">No recorded notification history.</string>
+
+    <string name="fg_channel_name">Companion Connection Status</string>
+    <string name="fg_channel_desc">Silent persistent status for Antigravity live monitoring</string>
+    <string name="fg_notification_title">Antigravity Companion</string>
+
+    <string name="permission_notifications_rationale">Enable notifications to receive real-time alerts when Antigravity completes tasks, asks questions, or requires approval.</string>
+    <string name="compat_warning_prefix">Adapter Compatibility Warning (%1$s): %2$s</string>
+</resources>
