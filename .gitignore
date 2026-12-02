@@ -1,0 +1,40 @@
+# Python bytecode & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Local config, credentials, TLS certs & runtime stores
+config.local.json
+*.local.json
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+*.crt
+*.p12
+spool/
+runtime_logs/
+
+# Android build outputs & local secrets
+android/.gradle/
+android/build/
+android/*/build/
+android/local.properties
+android/*.jks
+android/*.keystore
+android/.idea/

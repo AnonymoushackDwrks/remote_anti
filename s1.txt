@@ -1,0 +1,607 @@
+# Antigravity Companion — Stage 1: Production-Oriented Monitoring and Mobile Notification System
+
+## 1. Objective
+
+Develop a reliable, lightweight, extensible companion application for Google Antigravity that monitors agent activity across my Windows laptop and delivers real-time notifications to my Android phone.
+
+This is not a disposable proof of concept. It is the foundation of a long-term personal AI agent management system that will eventually support centralized dashboards, project progress tracking, productivity analytics, remote interaction and multiple AI coding platforms.
+
+However, implement only Stage 1 now. Avoid unnecessary complexity and premature implementation of future features.
+
+## 2. Reuse the existing Phase 0 investigation
+
+The current repository is `remote_anti`.
+
+Before implementing anything, inspect the entire existing repository, including:
+
+- DISCOVERY_REPORT.md
+- CAPABILITY_MATRIX.md
+- DATA_SOURCE_MAP.md
+- HOOK_EVENT_REFERENCE.md
+- EXPERIMENT_RESULTS.md
+- SECURITY_AND_LIMITATIONS.md
+- probe.py
+- tested_global_hooks.json
+- Relevant experimental logs and sandbox configurations
+
+Treat these files as the existing technical knowledge base.
+
+Do not repeat the entire Phase 0 investigation. Validate only findings that directly affect Stage 1 implementation or where existing evidence is insufficient.
+
+Preserve the original discovery reports and experimental evidence.
+
+## 3. Architectural requirements
+
+Build a modular architecture with the following independent layers:
+
+### A. Antigravity adapter
+
+Responsible exclusively for interacting with Antigravity-specific data sources:
+
+- Global lifecycle hooks.
+- Read-only SQLite databases.
+- JSONL conversation transcripts.
+- Conversation presence locks.
+- Backend process liveness.
+- Workspace and conversation identification.
+
+Keep all Antigravity-specific paths, schemas, status mappings and version-dependent behavior inside this adapter.
+
+The remaining application must not depend directly on Antigravity's internal database schemas.
+
+This allows future adapters for other coding agents without rewriting the application.
+
+### B. Monitoring engine
+
+Responsible for:
+
+- Normalizing incoming events.
+- Maintaining conversation states.
+- Reconciling conflicting data sources.
+- Tracking multiple simultaneous conversations.
+- Detecting state transitions.
+- Deduplicating events.
+- Persisting monitoring history.
+- Recovering after application restarts.
+
+### C. Notification engine
+
+Responsible for:
+
+- Notification routing.
+- Event priorities.
+- Notification preferences.
+- Duplicate prevention.
+- Delivery retries.
+- Delivery status.
+- Notification history.
+
+Keep notification providers replaceable.
+
+### D. Communication layer
+
+Responsible for secure communication between the Windows monitoring service and Android client.
+
+Evaluate the simplest reliable approach for both:
+
+- Phone and laptop connected to the same Wi-Fi network.
+- Phone and laptop connected to different networks, including mobile data.
+
+Prefer an authenticated, encrypted solution that does not require exposing an unauthenticated laptop port to the public internet.
+
+Evaluate existing push notification services, Firebase Cloud Messaging, and other suitable lightweight approaches.
+
+Select a practical approach based on reliability, setup effort, operating cost, privacy and Android background-delivery limitations.
+
+Do not implement multiple competing communication systems unnecessarily.
+
+### E. Android companion
+
+A lightweight Android application that receives notifications, displays connection status and provides notification preferences.
+
+Do not build the advanced project dashboard or remote-control functionality yet.
+
+## 4. Core monitoring functionality
+
+Implement support for the following normalized conversation states:
+
+- IDLE
+- RUNNING
+- GENERATING_RESPONSE
+- EXECUTING_TOOL
+- WAITING_FOR_USER_INPUT
+- WAITING_FOR_APPROVAL
+- WAITING_FOR_ARTIFACT_REVIEW
+- BACKGROUND_TASK_RUNNING
+- RESPONSE_COMPLETED
+- TASK_COMPLETED
+- CANCELLED
+- ERROR
+- OFFLINE
+- UNKNOWN
+
+Only classify a state as confirmed when supported by sufficient evidence.
+
+For unverified or ambiguous states, expose uncertainty instead of making unsupported assumptions.
+
+### Critical requirements from Phase 0
+
+1. Never interpret inactivity alone as successful completion.
+
+2. Never interpret every Stop hook as task completion.
+
+3. A Stop event with `fullyIdle=false` must not trigger a task-completed notification.
+
+4. Distinguish response completion from background task completion and checklist completion.
+
+5. Reconcile completion events with current database state, cancellation markers, errors and background activity.
+
+6. Recover from missing Stop events during cancellation, permission denial or crashes.
+
+7. Detect stale RUNNING database states using conversation presence locks and process liveness.
+
+8. Do not rely exclusively on SessionStart because resumed conversations may not trigger it.
+
+9. Do not rely on Windows Toast interception as the primary monitoring mechanism.
+
+10. Do not rely on legacy task.md or implementation_plan.md files as the primary source of progress.
+
+11. Recognize structured `update_steps` information when available.
+
+12. Never fabricate progress percentages.
+
+13. Do not use private authenticated Hub RPC interfaces or extract CSRF tokens.
+
+14. Preserve Antigravity's native execution and approval policies.
+
+## 5. Hook safety
+
+Use the verified global hook mechanism as the primary low-latency event source.
+
+Initially prefer the following events:
+
+- SessionStart
+- PreInvocation
+- PostInvocation
+- PostToolUse
+- Stop
+
+Only enable PreToolUse if required and its non-interference behavior is validated.
+
+Phase 0 established that returning `{}` from PreToolUse can deny tool execution.
+
+If PreToolUse is used, preserve the verified zero-byte stdout pass-through contract.
+
+The hook handler must:
+
+- Execute quickly.
+- Avoid network calls in the hook execution path.
+- Avoid expensive database queries.
+- Never inject instructions.
+- Never approve or deny commands.
+- Never prevent the agent from stopping.
+- Handle malformed input safely.
+- Handle unavailable monitoring services gracefully.
+- Avoid logging secrets or unnecessary conversation content.
+
+The notifier must not prevent Antigravity from functioning when the monitoring application is stopped, disconnected or experiencing an error.
+
+Create a safe installation and uninstallation mechanism for the global hooks.
+
+Preserve existing user configurations, merge only the required notifier entries, create backups and obtain approval before changing global settings.
+
+## 6. Improve the existing prototype
+
+Reuse appropriate components from probe.py, but do not simply convert the entire diagnostic script into the production service.
+
+Address the following known limitations:
+
+- Repeated full-file transcript parsing.
+- Frequent PowerShell process creation.
+- Hardcoded machine-specific paths.
+- Missing persistent state management.
+- Missing notification deduplication.
+- Limited error recovery.
+- Active conversations disappearing from monitoring when they become idle.
+- Lack of explicit event reconciliation.
+- Potential exposure of sensitive content in diagnostic logs.
+
+Implement incremental transcript reading using file offsets or another efficient mechanism.
+
+Handle file truncation, rotation, partial JSONL records and temporary file-access failures.
+
+Use read-only SQLite connections and tolerate temporary database locks, missing databases and schema differences.
+
+Use event-driven wakeups where practical, with lightweight fallback polling.
+
+Avoid unnecessary CPU, RAM and disk usage.
+
+## 7. Global conversation monitoring
+
+The application must monitor all supported Antigravity conversations across workspaces without requiring separate installation in each project.
+
+Each tracked conversation should have a normalized record containing:
+
+- Conversation ID.
+- Conversation title.
+- Workspace name.
+- Agent platform.
+- Model name, when available.
+- Current state.
+- State confidence.
+- Current activity, when available.
+- Start time.
+- Last activity time.
+- Elapsed execution time.
+- Background task status.
+- Latest relevant event.
+- Latest error, if applicable.
+- Checklist counts, when available.
+
+Track each conversation independently.
+
+Do not allow events from one conversation to modify the state of another.
+
+Handle existing conversations when the monitoring service starts, not only newly created conversations.
+
+Support both the Antigravity IDE and Antigravity 2.0 desktop application where locally verified.
+
+Clearly identify unsupported versions or surfaces.
+
+## 8. Mobile notification functionality
+
+Implement notification categories for:
+
+### A. Response completed
+
+The agent has finished generating its current response.
+
+If background work continues, explicitly indicate that the entire task has not finished.
+
+### B. Task completed
+
+The monitored execution has finished, with no known active background work or terminal failure.
+
+If a structured checklist exists, distinguish completed checklists from unfinished checklists.
+
+### C. User input required
+
+The agent has asked a question and is waiting for a human response.
+
+### D. Approval required
+
+The agent is waiting for command approval or artifact review.
+
+Implement confirmed approval notifications only after validating the corresponding desktop behavior.
+
+If approval cannot be reliably detected, use a clearly labeled possible-attention-required state instead.
+
+### E. Error
+
+Distinguish recoverable tool errors from terminal task failures.
+
+Avoid repeatedly notifying for recoverable errors unless enabled by the user.
+
+### F. Cancellation
+
+Notify when a monitored execution is cancelled.
+
+### G. Connection lost
+
+Detect loss of communication with the laptop or monitoring service using heartbeat information.
+
+The Android application must distinguish:
+
+- Laptop connected.
+- Laptop temporarily unreachable.
+- Monitoring service offline.
+- Connection state unknown.
+
+Do not assume a disconnected laptop means the agent failed.
+
+### Notification contents
+
+Each notification should include, where available:
+
+- Event category.
+- Project or workspace name.
+- Conversation title.
+- Short event description.
+- Timestamp.
+- Execution duration.
+- Conversation identifier.
+
+By default, transmit only minimal event metadata.
+
+Full prompts, source code, terminal output and conversation transcripts must remain local unless explicitly enabled in a future privacy-controlled feature.
+
+## 9. Android application requirements
+
+Build a clean, lightweight Android companion.
+
+The initial interface should include:
+
+### Home screen
+
+- Laptop connection status.
+- Monitoring service status.
+- Number of active conversations.
+- Number of conversations requiring attention.
+- Latest notification events.
+
+### Notification settings
+
+Allow independent configuration of:
+
+- Task completion alerts.
+- Response completion alerts.
+- User-question alerts.
+- Approval alerts.
+- Error alerts.
+- Cancellation alerts.
+- Connection-loss alerts.
+
+Support, where Android permits:
+
+- Different notification sounds for different categories.
+- Custom notification sound selection.
+- Vibration settings.
+- Flash alerts.
+- Silent notifications.
+- Notification priority.
+- Quiet hours.
+
+Use Android notification channels appropriately.
+
+Respect Android notification permissions, background execution restrictions, Do Not Disturb settings and device-specific limitations.
+
+Do not bypass operating-system security restrictions.
+
+### Notification history
+
+Provide a simple chronological history with event category, project, conversation and timestamp.
+
+Do not implement advanced analytics, full transcript viewing or remote control in Stage 1.
+
+## 10. Laptop background operation
+
+The Windows monitoring service must be designed to continue functioning when:
+
+- Antigravity is minimized.
+- Another application is in the foreground.
+- The display turns off while the laptop remains awake.
+- Multiple Antigravity conversations execute simultaneously.
+- The phone temporarily disconnects.
+- The monitoring application restarts.
+
+Provide an optional startup mechanism so the service can launch automatically when Windows starts or the user signs in.
+
+Do not automatically change Windows power settings.
+
+Document how to configure display-off operation without entering sleep or hibernation.
+
+Clearly explain that monitoring and agent execution may stop when Windows suspends the laptop.
+
+## 11. Reliability and persistence
+
+Use a lightweight local persistent store owned by our application.
+
+Never write into Antigravity's databases.
+
+Persist:
+
+- Normalized events.
+- Conversation states.
+- Notification history.
+- Delivery status.
+- User preferences.
+- Monitoring checkpoints.
+
+Implement:
+
+- Stable event identifiers.
+- Notification deduplication.
+- Retry with bounded backoff.
+- Recovery after temporary network failures.
+- Recovery after service restarts.
+- Heartbeat monitoring.
+- Bounded log retention.
+- Graceful shutdown.
+
+Avoid sending duplicate completion notifications after restarting the monitoring service.
+
+Distinguish new events from historical events discovered during initial startup.
+
+Do not flood the phone with old notifications.
+
+## 12. Security and privacy
+
+The repository is intended to become a maintainable project and may be publicly accessible.
+
+Before further commits:
+
+- Add an appropriate .gitignore.
+- Inspect existing tracked logs for sensitive information.
+- Exclude generated caches and runtime databases.
+- Exclude credentials, API keys, device tokens and local configuration.
+- Remove hardcoded personal filesystem paths from production code.
+- Provide example configuration files without secrets.
+
+Do not rewrite Git history, delete experimental evidence or rotate credentials without approval.
+
+Use authenticated communication and secure transport.
+
+Do not expose an unauthenticated public server.
+
+Do not implement remote command execution or remote approval functionality in Stage 1.
+
+## 13. Long-term maintainability
+
+Design for Antigravity updates and changing internal schemas.
+
+Implement:
+
+- Version detection.
+- Capability detection.
+- Schema compatibility checks.
+- Clear adapter-level error reporting.
+- Graceful degradation when a data source changes.
+- Independent unit tests for state detection.
+- Sanitized experimental fixtures.
+- A documented normalized event schema.
+
+The application must never silently claim successful monitoring when its underlying data sources are incompatible.
+
+Avoid overengineering:
+
+- No Kubernetes.
+- No unnecessary microservices.
+- No heavy distributed infrastructure.
+- No unnecessary machine-learning models.
+- No LLM calls for deterministic state classification.
+- No unnecessary paid cloud services.
+- No future-feature implementation beyond the defined scope.
+
+Prefer simple, maintainable components and minimal dependencies.
+
+## 14. Progressive implementation plan
+
+Complete Stage 1 in the following order.
+
+### Milestone 1 — Core monitoring engine
+
+Implement the adapter, normalized event model, conversation state machine and local persistent storage.
+
+Demonstrate accurate monitoring in a terminal or simple local diagnostic interface.
+
+### Milestone 2 — Notification engine
+
+Implement event categories, notification rules, deduplication, history and delivery interfaces.
+
+Use a local test notification provider initially.
+
+### Milestone 3 — Laptop-to-phone communication
+
+Implement one reliable, authenticated communication mechanism.
+
+Demonstrate actual delivery to my Android phone.
+
+Do not consider a simulated mobile notification sufficient.
+
+### Milestone 4 — Android companion
+
+Implement notification reception, category-specific settings, connection status and basic event history.
+
+### Milestone 5 — Integration and reliability
+
+Complete restart recovery, multiple-conversation monitoring, temporary disconnection recovery and background-operation tests.
+
+### Milestone 6 — Packaging and documentation
+
+Provide simple installation, configuration, startup, shutdown and uninstallation instructions.
+
+Make the project usable without manually executing numerous development commands every day.
+
+Each milestone must produce a working, independently testable result.
+
+Do not wait until every milestone is complete before demonstrating functionality.
+
+## 15. Testing and acceptance criteria
+
+Test the following scenarios:
+
+1. Normal response completion.
+2. Multi-step coding task.
+3. Background terminal execution.
+4. Agent question requiring user input.
+5. Interactive command approval.
+6. Artifact review.
+7. Manual cancellation.
+8. Recoverable tool error.
+9. Terminal execution failure.
+10. Two or more simultaneous conversations.
+11. Multiple workspaces.
+12. Minimized Antigravity.
+13. Laptop display off without sleep.
+14. Antigravity restart.
+15. Monitoring service restart.
+16. Phone network disconnection and reconnection.
+17. Duplicate hook events.
+18. Missing Stop event.
+19. Malformed hook payload.
+20. Temporary SQLite lock.
+21. Partial or truncated JSONL record.
+22. Monitoring service unavailable during hook execution.
+23. Existing conversations discovered during startup.
+24. Actual Android notification delivery with the phone screen locked.
+
+Use automated tests and existing sanitized fixtures wherever possible.
+
+For interactive tests requiring my physical involvement, provide short, precise instructions.
+
+Do not spend excessive time attempting to automate GUI or hardware tests that I can perform manually in seconds.
+
+Measure:
+
+- Event detection accuracy.
+- Notification delivery latency.
+- Duplicate notification count.
+- False completion count.
+- CPU usage.
+- Memory usage.
+- Recovery behavior.
+
+Do not fabricate measurements.
+
+## 16. Required deliverables
+
+Produce:
+
+- Working Windows monitoring service.
+- Reusable Antigravity adapter.
+- Normalized event and state models.
+- Persistent notification engine.
+- Secure communication implementation.
+- Android companion source code.
+- Installable Android build when the required build tools are available.
+- Automated test suite.
+- Example configuration.
+- Installation and uninstallation scripts.
+- README.md.
+- ARCHITECTURE.md.
+- TESTING.md.
+- CHANGELOG.md.
+- STAGE1_STATUS.md.
+
+Keep documentation concise and useful.
+
+STAGE1_STATUS.md must clearly distinguish implemented, tested, partially tested, unsupported and pending functionality.
+
+## 17. Execution instructions
+
+Start by reviewing the existing repository and producing a concise implementation plan.
+
+Do not generate another lengthy technical discovery report.
+
+Make reasonable engineering decisions independently. Ask me questions only when a decision genuinely requires my preference, credentials, external account setup, hardware interaction or permission.
+
+Request approval before:
+
+- Installing major dependencies.
+- Modifying global Antigravity configuration.
+- Changing Windows settings.
+- Creating external cloud resources.
+- Introducing recurring costs.
+- Publishing or transmitting sensitive information.
+
+Use small, meaningful Git commits and preserve the Phase 0 work.
+
+Prioritize working software over lengthy explanations.
+
+If a feature is blocked, document the blocker, continue with independent functionality and avoid repeatedly investigating the same issue.
+
+The immediate goal is to demonstrate a real Antigravity event producing a real notification on my Android phone as early as possible.
+
+The final goal is a reliable Stage 1 application that I can use every day and extend over the coming years.
+
+Begin implementation.

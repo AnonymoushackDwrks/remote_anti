@@ -1,0 +1,22 @@
+{
+  "data_dir": "",
+  "gemini_dir": "",
+  "host": "127.0.0.1",
+  "port": 8765,
+  "wakeup_port": 47831,
+  "poll_interval_sec": 1.5,
+  "approval_stall_sec": 15.0,
+  "retention_days": 14,
+  "max_events": 20000,
+  "max_notifications": 5000,
+  "max_spool_files": 5000,
+  "max_preview_len": 300,
+  "auth_token": "REPLACE_WITH_GENERATED_TOKEN",
+  "hmac_secret": "REPLACE_WITH_GENERATED_SECRET",
+  "ssl_certfile": "",
+  "ssl_keyfile": "",
+  "allow_plain_http_on_local_profiles": true,
+  "enable_windows_toast": false,
+  "pretooluse_enabled": false,
+  "app_data_dirs": ["antigravity", "antigravity-cli"]
+}
